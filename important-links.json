@@ -1,7 +1,15 @@
 [
   {
     "group": "Hebrew Class",
-    "links": []
+    "links": [
+      { "description": "Google Play Console", "url": "https://play.google.com/console/u/0/developers/4888446268539131854/home" },
+      { "description": "Google Play store listing", "url": "https://play.google.com/store/apps/details?id=io.github.israelshavit.hebrewclass" },
+      { "description": "Google Play testing opt-in (for testers)", "url": "https://play.google.com/apps/testing/io.github.israelshavit.hebrewclass" },
+      { "description": "Testers Google Group", "url": "https://groups.google.com/g/hebrew-class-testers" },
+      { "description": "Google Apps Script (results, students, live class)", "url": "https://script.google.com/home" },
+      { "description": "Google Sheets (results sheet)", "url": "https://docs.google.com/spreadsheets/" },
+      { "description": "Daily dashboard (live class video calls)", "url": "https://dashboard.daily.co/" }
+    ]
   },
   {
     "group": "Stock Tracker",
