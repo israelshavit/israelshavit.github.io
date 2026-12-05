@@ -93,6 +93,25 @@ h2 { font-family: var(--display); font-size: 15px; font-weight: 600; letter-spac
 .copy { font: 500 12px var(--body); cursor: pointer; border-radius: 6px; background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 3px 8px; }
 .copy:hover { color: var(--fg); border-color: var(--muted); }
 
+/* Important links: one section, a sub-header per group, a compact list of description + address rows */
+.subs { display: flex; flex-direction: column; gap: 22px; }
+.sub { display: flex; flex-direction: column; gap: 10px; }
+h3 { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 18px; font-weight: 600; margin: 0; color: var(--fg); }
+h3 .mini { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font: 700 12px var(--display); color: #fff; }
+h3 .n { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); margin-left: auto; }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row:hover { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.row .body { gap: 1px; }
+.desc { font-weight: 500; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.desc::after { content: ""; position: absolute; inset: 0; }
+.row:hover .desc { color: var(--accent); }
+.row .side { flex-direction: row; align-items: center; gap: 10px; }
+.row .arrow { width: 18px; height: 18px; }
+.row:hover .arrow { color: var(--accent); }
+.sub-empty { border: 1px dashed var(--line); border-radius: 12px; padding: 12px 16px; color: var(--muted); font-size: 14px; }
+
 .empty { border: 1px dashed var(--line); border-radius: 14px; padding: 32px 20px; text-align: center; color: var(--muted); background: var(--surface); }
 .empty strong { display: block; color: var(--fg); font-family: var(--display); font-size: 17px; margin-bottom: 4px; }
 footer { border-top: 1px solid var(--line); }
@@ -126,6 +145,7 @@ footer .inner { padding-block: 22px 32px; display: flex; justify-content: space-
   var statsEl = document.getElementById("stats");
   document.getElementById("year").textContent = new Date().getFullYear();
   var links = [];
+  var important = [];
   var ui = { query: "", group: "" };
 
   var PALETTE = ["#0e7c7b", "#2f5fd0", "#7a4fd6", "#c2410c", "#0f766e", "#b4235a", "#4d7c0f", "#a16207"];
@@ -176,12 +196,52 @@ footer .inner { padding-block: 22px 32px; display: flex; justify-content: space-
       .forEach(function (s) { statsEl.appendChild(el("div", { class: "stat" }, [el("b", { text: String(s[0]) }), el("span", { text: s[1] })])); });
   }
 
+  function copyBtn(url, label) {
+    return el("button", { type: "button", class: "copy", "aria-label": "Copy address of " + label, onclick: function (e) {
+      var b = e.currentTarget;
+      try { navigator.clipboard.writeText(url).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); }, function () {}); } catch (err) {}
+    } }, ["Copy"]);
+  }
+
+  function row(l) {
+    var href = safeUrl(l.url), label = l.description || host(l.url);
+    return el("li", { class: "row" }, [
+      el("div", { class: "body" }, [
+        href ? el("a", { class: "desc", href: href, target: "_blank", rel: "noopener", text: label }) : el("span", { class: "desc", text: label }),
+        el("span", { class: "host", text: String(l.url).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") })
+      ]),
+      el("div", { class: "side" }, [copyBtn(l.url, label), svg("M7 17L17 7M8 7h9v9")])
+    ]);
+  }
+
+  // Important links: groups in file order, each with its links filtered by the search box.
+  function renderImportant(needle) {
+    if (!important.length) return 0;
+    var total = 0, subs = [];
+    important.forEach(function (g) {
+      var items = g.links.filter(function (l) {
+        return !needle || [g.group, l.description, l.url].join(" ").toLowerCase().indexOf(needle) !== -1;
+      });
+      if (needle && !items.length) return;
+      total += items.length;
+      var mini = el("span", { class: "mini", "aria-hidden": "true", text: initials(g.group) });
+      mini.style.background = color(g.group);
+      subs.push(el("div", { class: "sub" }, [
+        el("h3", {}, [mini, g.group, el("span", { class: "n", text: items.length + (items.length === 1 ? " link" : " links") })]),
+        items.length ? el("ul", { class: "rows" }, items.map(row)) : el("div", { class: "sub-empty", text: "No links in this group yet." })
+      ]));
+    });
+    if (!subs.length) return 0;
+    app.appendChild(el("section", { class: "group", "aria-label": "Important Links" }, [
+      el("div", { class: "group-head" }, [el("h2", { text: "Important Links" }), el("span", { class: "n", text: total + (total === 1 ? " link" : " links") })]),
+      el("div", { class: "subs" }, subs)
+    ]));
+    return Math.max(total, 1);
+  }
+
   function card(l) {
     var href = safeUrl(l.url), h = host(l.url);
-    var copy = el("button", { type: "button", class: "copy", "aria-label": "Copy address of " + l.name, onclick: function (e) {
-      var b = e.currentTarget;
-      try { navigator.clipboard.writeText(l.url).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); }, function () {}); } catch (err) {}
-    } }, ["Copy"]);
+    var copy = copyBtn(l.url, l.name);
     var tile = el("span", { class: "tile", "aria-hidden": "true", text: initials(l.name) });
     tile.style.background = color(l.name);
     return el("li", { class: "card" }, [
@@ -231,6 +291,7 @@ footer .inner { padding-block: 22px 32px; display: flex; justify-content: space-
         el("ul", { class: "grid" }, items.map(card))
       ]));
     });
+    if (!ui.group) shown += renderImportant(needle);
     if (!shown) app.appendChild(el("div", { class: "empty" }, [el("strong", { text: "No matches" }), "Try a different word or pick All."]));
 
     if (active) {
@@ -239,10 +300,21 @@ footer .inner { padding-block: 22px 32px; display: flex; justify-content: space-
     }
   }
 
+  // important-links.json is optional: if it is missing or broken, the apps still show.
+  var importantReq = fetch("important-links.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .catch(function () { return []; });
+
   fetch("links.json", { cache: "no-cache" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (data) {
       links = Array.isArray(data) ? data.filter(function (l) { return l && l.name && l.url; }) : [];
+      return importantReq;
+    })
+    .then(function (data) {
+      important = (Array.isArray(data) ? data : []).filter(function (g) { return g && String(g.group || "").trim(); }).map(function (g) {
+        return { group: String(g.group).trim(), links: (Array.isArray(g.links) ? g.links : []).filter(function (l) { return l && l.url; }) };
+      });
       renderStats(); render();
     })
     .catch(function () {
