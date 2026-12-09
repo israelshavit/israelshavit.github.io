@@ -92,6 +92,16 @@ h2 { font-family: var(--display); font-size: 15px; font-weight: 600; letter-spac
 .card:hover .arrow { color: var(--accent); }
 .copy { font: 500 12px var(--body); cursor: pointer; border-radius: 6px; background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 3px 8px; }
 .copy:hover { color: var(--fg); border-color: var(--muted); }
+a.copy { text-decoration: none; }
+.btns { display: flex; gap: 6px; }
+
+/* QR code: a card's QR button shows its picture (links.json "qr") in a dialog */
+.qr-dialog { padding: 0; border: 0; border-radius: 16px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow-hover); max-width: calc(100vw - 32px); }
+.qr-dialog::backdrop { background: rgba(11,31,42,.55); }
+.qr-box { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 24px; }
+.qr-box img { width: min(300px, 70vw); height: auto; aspect-ratio: 1; border-radius: 10px; background: #fff; }
+.qr-actions { display: flex; gap: 8px; }
+.qr-actions .copy { font-size: 14px; padding: 6px 14px; }
 
 /* Important links: one section, a sub-header per group, a compact list of description + address rows */
 .subs { display: flex; flex-direction: column; gap: 22px; }
@@ -239,9 +249,36 @@ footer .inner { padding-block: 22px 32px; display: flex; justify-content: space-
     return Math.max(total, 1);
   }
 
+  // A picture in this site (a relative path such as qr/hebrew-class.png), or nothing.
+  function localPicture(p) { return /^[\w-]+(\/[\w-]+)*\.(png|svg|jpg)$/i.test(p || "") ? p : null; }
+
+  var qrDialog = null;
+  function showQr(l) {
+    if (!qrDialog) {
+      // A click on the dark backdrop (the dialog itself, outside its box) closes it.
+      qrDialog = el("dialog", { class: "qr-dialog", "aria-label": "QR code", onclick: function (e) { if (e.target === qrDialog) qrDialog.close(); } });
+      document.body.appendChild(qrDialog);
+    }
+    var pic = localPicture(l.qr);
+    qrDialog.textContent = "";
+    qrDialog.appendChild(el("div", { class: "qr-box" }, [
+      el("h3", { text: l.name }),
+      el("img", { src: pic, alt: "QR code for " + l.name, width: "300", height: "300" }),
+      el("div", { class: "qr-actions" }, [
+        el("a", { class: "copy", href: pic, download: pic.split("/").pop() }, ["Download"]),
+        el("button", { type: "button", class: "copy", onclick: function () { qrDialog.close(); } }, ["Close"])
+      ])
+    ]));
+    qrDialog.showModal();
+  }
+
   function card(l) {
     var href = safeUrl(l.url), h = host(l.url);
     var copy = copyBtn(l.url, l.name);
+    if (localPicture(l.qr)) copy = el("div", { class: "btns" }, [
+      el("button", { type: "button", class: "copy", "aria-label": "Show the QR code of " + l.name, onclick: function () { showQr(l); } }, ["QR"]),
+      copy
+    ]);
     var tile = el("span", { class: "tile", "aria-hidden": "true", text: initials(l.name) });
     tile.style.background = color(l.name);
     return el("li", { class: "card" }, [
